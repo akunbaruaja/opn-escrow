@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPN Escrow</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0a0a0f;
+            --card: #12121c;
+            --border: #1e1e30;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 580px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        header { text-align: center; margin-bottom: 2rem; }
+        header h1 { font-size: 1.6rem; font-weight: 700; }
+        header h1 span { color: var(--accent); }
+        header p { color: var(--muted); font-size: 0.85rem; margin-top: 0.3rem; }
+
+        #connect-section { margin-bottom: 1.5rem; }
+        .btn-connect {
+            width: 100%;
+            padding: 0.9rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-connect:hover { background: var(--accent-hover); }
+
+        #wallet-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.7rem 1rem;
+            margin-bottom: 1.2rem;
+            font-size: 0.85rem;
+        }
+        .wallet-addr { font-family: monospace; color: var(--muted); }
+        .network-badge {
+            background: #0f2a1f;
+            color: var(--success);
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.3rem;
+            margin-bottom: 1rem;
+        }
+        .card h2 { font-size: 1rem; margin-bottom: 0.8rem; }
+
+        label {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin: 0.7rem 0 0.25rem;
+        }
+        label:first-of-type { margin-top: 0; }
+
+        input, select {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.55rem 0.7rem;
+            color: var(--text);
+            font-size: 0.85rem;
+            font-family: monospace;
+            outline: none;
+        }
+        input:focus { border-color: var(--accent); }
+
+        .btn {
+            width: 100%;
+            padding: 0.65rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.8rem;
+            color: white;
+            transition: all 0.15s;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+        .btn-success { background: #059669; }
+        .btn-success:hover:not(:disabled) { background: #047857; }
+        .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-danger:hover:not(:disabled) { background: #1a0505; }
+
+        .status {
+            margin-top: 0.6rem;
+            padding: 0.6rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: none;
+        }
+        .status.show { display: block; }
+        .status.success { background: #0f2a1f; color: var(--success); border: 1px solid #1a4a30; }
+        .status.error { background: #2a0f0f; color: var(--danger); border: 1px solid #4a1a1a; }
+
+        .deal-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.7rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+        }
+        .deal-item .did {
+            font-family: monospace;
+            color: var(--accent);
+            font-size: 0.75rem;
+        }
+        .deal-item .info { color: var(--muted); margin-top: 0.3rem; }
+        .badge {
+            font-size: 0.65rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 10px;
+            margin-left: 0.4rem;
+        }
+        .badge-funded { background: #0f2a1f; color: var(--success); }
+        .badge-released { background: #1a1a3a; color: #818cf8; }
+        .badge-refunded { background: #2a1a0f; color: #f59e0b; }
+
+        .deal-actions { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+        .deal-actions button {
+            flex: 1;
+            padding: 0.4rem;
+            font-size: 0.75rem;
+            border-radius: 6px;
+        }
+
+        .hidden { display: none; }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--muted);
+            font-size: 0.72rem;
+        }
+        footer a { color: var(--accent); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 <span>OPN</span> Escrow</h1>
+            <p>Deposit, deliver, release. No middlemen.</p>
+        </header>
+
+        <div id="connect-section">
+            <button class="btn-connect" onclick="connectWallet()">🦊 Connect MetaMask</button>
+            <div id="connect-status" class="status"></div>
+        </div>
+
+        <div id="app-section" class="hidden">
+            <div id="wallet-bar">
+                <span class="wallet-addr" id="wallet-addr">—</span>
+                <span class="network-badge">OPN Testnet</span>
+            </div>
+
+            <!-- Create Deal -->
+            <div class="card">
+                <h2>📝 Create Deal</h2>
+                <label>Seller Address</label>
+                <input id="inp-seller" placeholder="0x..." />
+                <label>Amount (OPN)</label>
+                <input id="inp-amount" placeholder="0.5" type="number" step="0.001" />
+                <button class="btn btn-primary" id="btn-create" onclick="doCreate()">Create & Fund</button>
+                <div id="create-status" class="status"></div>
+            </div>
+
+            <!-- My Deals -->
+            <div class="card">
+                <h2>📋 My Deals</h2>
+                <button class="btn btn-primary" onclick="loadDeals()" style="background:var(--border);color:var(--text);margin-top:0;margin-bottom:0.5rem">Refresh</button>
+                <div id="deals-list"><p style="color:var(--muted);font-size:0.82rem">Loading...</p></div>
+            </div>
+        </div>
+
+        <footer>Built on <a href="https://iopn.tech" target="_blank">OPN Chain</a> · Chain ID 984</footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.1/ethers.umd.min.js"></script>
+    <script>
+        const CHAIN_ID = 984;
+        const RPC_URL = "https://rpc-opn-testnet-0e8p8o5106.t.conduit.xyz";
+        const EXPLORER = "https://explorer-opn-testnet-0e8p8o5106.t.conduit.xyz";
+        const CONTRACT_ADDR = "0x0000000000000000000000000000000000000000"; // UPDATE AFTER DEPLOY
+
+        const ABI = [
+            "function createDeal(address seller) payable",
+            "function release(uint256 dealId)",
+            "function refund(uint256 dealId)",
+            "function deals(uint256) view returns (address buyer, address seller, uint256 amount, uint8 state, uint256 createdAt)",
+            "function totalDeals() view returns (uint256)",
+            "event DealCreated(uint256 indexed dealId, address indexed buyer, address indexed seller, uint256 amount)",
+            "event DealReleased(uint256 indexed dealId, address indexed seller, uint256 amount)",
+            "event DealRefunded(uint256 indexed dealId, address indexed buyer, uint256 amount)"
+        ];
+
+        let provider, signer, contract, myAddr;
+
+        async function connectWallet() {
+            const el = document.getElementById("connect-status");
+            if (!window.ethereum) { showStatus(el, "Install MetaMask first", "error"); return; }
+            try {
+                await window.ethereum.request({ method: "eth_requestAccounts" });
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+
+                try {
+                    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ethers.toQuantity(CHAIN_ID) }] });
+                } catch (e) {
+                    if (e.code === 4902) {
+                        await window.ethereum.request({
+                            method: "wallet_addEthereumChain",
+                            params: [{ chainId: ethers.toQuantity(CHAIN_ID), chainName: "OPN Testnet", rpcUrls: [RPC_URL], nativeCurrency: { name: "OPN", symbol: "OPN", decimals: 18 }, blockExplorerUrls: [EXPLORER] }]
+                        });
+                    }
+                }
+
+                contract = new ethers.Contract(CONTRACT_ADDR, ABI, signer);
+                myAddr = await signer.getAddress();
+                document.getElementById("wallet-addr").textContent = myAddr.slice(0, 6) + "..." + myAddr.slice(-4);
+                document.getElementById("connect-section").classList.add("hidden");
+                document.getElementById("app-section").classList.remove("hidden");
+
+                await loadDeals();
+                window.ethereum.on("accountsChanged", () => location.reload());
+            } catch (err) { showStatus(el, err.message || "Failed", "error"); }
+        }
+
+        async function doCreate() {
+            const el = document.getElementById("create-status");
+            const btn = document.getElementById("btn-create");
+            btn.disabled = true;
+            try {
+                const seller = document.getElementById("inp-seller").value.trim();
+                const amount = document.getElementById("inp-amount").value.trim();
+                if (!seller || !amount) throw new Error("Fill all fields");
+                if (!ethers.isAddress(seller)) throw new Error("Invalid address");
+
+                showStatus(el, "Sending tx...", "success");
+                const tx = await contract.createDeal(seller, { value: ethers.parseEther(amount) });
+                showStatus(el, "Confirming...", "success");
+                const receipt = await tx.wait();
+                showStatus(el, "✅ Deal created! TX: " + receipt.hash.slice(0, 10) + "...", "success");
+                await loadDeals();
+            } catch (err) { showStatus(el, err.message || "Failed", "error"); }
+            finally { btn.disabled = false; }
+        }
+
+        async function doRelease(id) {
+            try {
+                const tx = await contract.release(id);
+                await tx.wait();
+                await loadDeals();
+            } catch (err) { alert(err.message || "Failed"); }
+        }
+
+        async function doRefund(id) {
+            try {
+                const tx = await contract.refund(id);
+                await tx.wait();
+                await loadDeals();
+            } catch (err) { alert(err.message || "Failed"); }
+        }
+
+        async function loadDeals() {
+            const el = document.getElementById("deals-list");
+            if (!contract) return;
+            try {
+                const total = await contract.totalDeals();
+                if (total === 0n) {
+                    el.innerHTML = '<p style="color:var(--muted);font-size:0.82rem">No deals yet.</p>';
+                    return;
+                }
+
+                const states = ["Created", "Funded", "Released", "Refunded"];
+                const badges = ["", "badge-funded", "badge-released", "badge-refunded"];
+                let html = "";
+
+                for (let i = total - 1n; i >= 0n && i >= total - 20n; i--) {
+                    const d = await contract.deals(i);
+                    const isBuyer = d.buyer.toLowerCase() === myAddr.toLowerCase();
+                    const isSeller = d.seller.toLowerCase() === myAddr.toLowerCase();
+                    if (!isBuyer && !isSeller) continue;
+
+                    const badge = `<span class="badge ${badges[d.state]}">${states[d.state]}</span>`;
+                    const short = (a) => a.slice(0, 6) + "..." + a.slice(-4);
+
+                    let actions = "";
+                    if (d.state === 1 && isBuyer) {
+                        actions = `
+                            <div class="deal-actions">
+                                <button class="btn btn-success" onclick="doRelease(${i})">Release to Seller</button>
+                                <button class="btn btn-danger" onclick="doRefund(${i})">Refund</button>
+                            </div>`;
+                    }
+
+                    html += `
+                        <div class="deal-item">
+                            <span class="did">Deal #${i}</span>${badge}
+                            <div class="info">
+                                ${isBuyer ? "You → " + short(d.seller) : short(d.buyer) + " → You"}<br>
+                                ${ethers.formatEther(d.amount)} OPN
+                            </div>
+                            ${actions}
+                        </div>`;
+                }
+
+                el.innerHTML = html || '<p style="color:var(--muted);font-size:0.82rem">No deals involving you.</p>';
+            } catch (err) {
+                el.innerHTML = '<p style="color:var(--danger);font-size:0.82rem">Error loading deals. Contract deployed?</p>';
+            }
+        }
+
+        function showStatus(el, msg, type) { el.className = "status show " + type; el.textContent = msg; }
+    </script>
+</body>
+</html>

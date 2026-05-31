@@ -1,0 +1,14 @@
+{
+  "name": "opn-escrow",
+  "version": "1.0.0",
+  "description": "Simple escrow for OPN Chain",
+  "scripts": {
+    "test": "npx hardhat test",
+    "deploy": "npx hardhat run scripts/deploy.js --network opnTestnet"
+  },
+  "devDependencies": {
+    "hardhat": "^2.22.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.5"
+  }
+}
